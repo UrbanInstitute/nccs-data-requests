@@ -335,3 +335,12 @@ Three findings on `profile.qmd` at 221bb3c, all accepted.
 
 The Word file sent to the requester earlier the same day predates these three changes.
 
+## 2026-11-23 and 2026-12-02, second-analyst reviews of the requester's edited profile
+
+The requester's team commented on the Word profile and the profile was edited in Word. Two reviews of the edited file are in `reviews/REVIEW-profile-2026-11-23.md` (17 findings) and `reviews/REVIEW-profile-2026-12-02.md` (11 findings). Neither found a wrong number. Every finding was about wording that claimed more than the data shows, and each was fixed in the Word file.
+
+The second review could not check the table of human services charities by type, because the CORE returns were not on its machine. `profile-charts.R` section G now prints that table and the comparisons with similar metros, and its figures match the profile: 467, 159, 145, 100, 60, 47, 34 and 29 registered charities by type; 319 filers in 2023, of which 248 filed the full Form 990; recognitions in 2025 at 2.2 times the 2014 to 2021 yearly average in Davidson and 2.3 times in similar metros; median spending of $632,000 in Davidson, $485,000 in similar metros and $453,000 in the rest of the country.
+
+The five charts in the profile follow the Urban Institute chart style. The spending table is drawn as a box plot at the requester's ask.
+
+The Word file is the current profile. `profile.qmd` holds the text as it stood on 2026-11-09.

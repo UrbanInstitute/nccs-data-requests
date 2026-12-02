@@ -1,6 +1,6 @@
-# Pass 13: the round 2 charts and tables for the sector health profile of
-# Davidson County (Metro Nashville). Every table and chart names its filing
-# population (reviewer's design rule, RESPONSE-REVIEWER-ROUND2.md).
+# The charts and tables for the nonprofit profile of Davidson County (Metro
+# Nashville). Every table and chart names its filing population (reviewer's
+# design rule, see REVIEWS.md).
 #
 # Sections:
 #   A. Coverage: registry count against returns actually observed for tax
@@ -8,20 +8,22 @@
 #      990-N file, so postcard filers and non-filers are one group.
 #   B. Starts: registry recognitions (ruling year) of organizations still on
 #      the registry, by year.
-#   C. Exits, two series kept separate: (1) stopped filing: no return of any
-#      type for two consecutive form years after the last one, judged through
-#      form year 2021 (2022 provisional because the 2024 CORE release is
-#      partial); (2) left the registry: last registry vintage seen before 2026.
+#   C. Exits, two series kept separate: (1) stopped filing: no return of
+#      either type for three years and none since (the rule is in
+#      exit-rule.R); (2) left the registry: last registry vintage seen before
+#      2026.
 #   D. Operating expenses by percentile, tax year 2023, full 990 and 990-EZ
 #      together, all Davidson charities and human services.
 #   E. Reported government grants (line 1e) as a share of revenue, 2020 to
 #      2023, full-990 charities, Davidson vs peer metros vs rest of US.
 #   F. Full-990 charity filers, inflation-adjusted spending and reported
 #      employees, 2019 to 2023, indexed to 2019.
+#   G. Human services charities by type, and Davidson against the similar
+#      metros: recognitions, median spending, housing and shelter.
 #
 # Tax year means the IRS form year (period beginning in that year). The
-# CORE tier labels by period-end year and is relabeled here (see
-# explore-14-profile.R and checklist.md).
+# CORE files label a return by period-end year and are relabeled here (see
+# tax-year-rule.R and checklist.md).
 
 library(dplyr)
 library(ggplot2)
@@ -215,12 +217,78 @@ cat("\n== B. Davidson recognitions by ruling year, organizations still on the 20
 print(starts |> tidyr::pivot_wider(names_from = group, values_from = n, values_fill = 0) |> as.data.frame())
 write.csv(starts, file.path(output_dir, "chart_b_starts_by_ruling_year.csv"), row.names = FALSE)
 
-chart_b <- ggplot(starts |> filter(ruling_year <= 2025), aes(ruling_year, n, fill = group)) +
-  geom_col() +
-  labs(title = "Davidson County: organizations recognized by the IRS, by year",
-       subtitle = "Year of IRS recognition, for organizations still in the BMF in 2026. Recognition is not founding.",
-       x = NULL, y = "Organizations", fill = NULL) +
-  theme_minimal(base_size = 11) + theme(legend.position = "bottom")
+# Every chart follows the Urban Institute chart style (the urbnthemes
+# package, https://github.com/UrbanInstitute/urbnthemes), applied chart by
+# chart. The Urban font is Lato. Where Lato is not installed, the charts use
+# the default sans font.
+#
+# One color keeps one meaning in every chart: cyan is the subject of the
+# profile (Davidson, or human services charities), and gray is what it is
+# compared with.
+lato_is_installed <- "Lato" %in% systemfonts::system_fonts()$family
+urban_font_family <- if (lato_is_installed) "Lato" else ""
+
+urban_cyan <- "#1696d2"
+urban_light_cyan <- "#a2d4ec"
+urban_yellow <- "#fdbf11"
+urban_black <- "#000000"
+urban_gray <- "#d2d2d2"
+urban_dark_gray <- "#848081"
+urban_grid_gray <- "#dedddd"
+
+#' Urban Institute chart theme, sized for a Word page
+#'
+#' @return A ggplot2 theme object to add to a chart.
+#' @details The Urban print theme with black axis and legend text at a size
+#'   that stays readable when the chart is placed in a Word document.
+urban_chart_theme <- function() {
+  chart_theme <- urbnthemes::theme_urbn_print(base_size = 12, base_family = urban_font_family) +
+    ggplot2::theme(
+      axis.text = ggplot2::element_text(colour = "black", size = 12),
+      legend.text = ggplot2::element_text(colour = "black", size = 11),
+      strip.text = ggplot2::element_text(colour = "black", size = 12, face = "bold", hjust = 0)
+    )
+
+  return(chart_theme)
+}
+
+# Human services charities take the lead color and sit at the bottom of each
+# bar, where their height can be read straight off the axis.
+recognition_group_colors <- c(
+  "Human services charities" = urban_cyan,
+  "Other public charities" = urban_gray,
+  "Private foundations" = urban_black,
+  "Other exempt organizations" = urban_yellow
+)
+
+# The chart covers 2014 to 2025, the years the profile text and its table
+# discuss. ggplot stacks the first factor level on top, so the order is
+# reversed here and the legend is reversed back.
+recognitions_to_plot <- starts |>
+  dplyr::filter(ruling_year >= 2014, ruling_year <= 2025) |>
+  dplyr::mutate(group = factor(group, levels = rev(names(recognition_group_colors))))
+
+# The total for each year, written above its bar.
+recognition_totals <- recognitions_to_plot |>
+  dplyr::group_by(ruling_year) |>
+  dplyr::summarise(organizations = sum(n), .groups = "drop")
+
+chart_b <- ggplot2::ggplot(recognitions_to_plot, ggplot2::aes(ruling_year, n)) +
+  ggplot2::geom_col(ggplot2::aes(fill = group), width = 0.8) +
+  ggplot2::geom_text(
+    data = recognition_totals,
+    ggplot2::aes(y = organizations, label = organizations),
+    vjust = -0.5, size = 4, family = urban_font_family
+  ) +
+  ggplot2::scale_fill_manual(values = recognition_group_colors, guide = ggplot2::guide_legend(reverse = TRUE)) +
+  ggplot2::scale_x_continuous(breaks = 2014:2025) +
+  ggplot2::scale_y_continuous(limits = c(0, 400), breaks = seq(0, 400, by = 100), expand = c(0, 0)) +
+  ggplot2::labs(
+    title = "IRS recognitions in Davidson County more than doubled\nfrom 2021 to 2025",
+    subtitle = "Organizations still in the BMF in 2026, by the year the IRS recognized them",
+    x = NULL, y = NULL, fill = NULL
+  ) +
+  urban_chart_theme()
 save_chart(chart_b, "chart_b_starts.png")
 
 
@@ -294,15 +362,33 @@ cat("\n== C1c. Exits: no return for three years and none since (main series) ==\
 print(as.data.frame(exits_three_year))
 write.csv(exits_three_year, file.path(output_dir, "chart_c1c_exits_three_year.csv"), row.names = FALSE)
 
-chart_c <- ggplot(exits_three_year, aes(first_year_without_return, exit_share_pct, fill = status)) +
-  geom_col() +
-  scale_x_continuous(breaks = 2016:2021) +
-  scale_fill_manual(values = c("No return for three years or since" = "#F8766D",
-                               "No return for three years; no later year to check yet" = "#FBC1BC")) +
-  labs(title = "Davidson County: 990 and 990-EZ filers that stopped filing",
-       subtitle = "Filed for the prior year, then no return of either type for three years and none since (through 2023).\nNot a confirmed closure; postcard (990-N) filers are not seen. Private foundations excluded.",
-       x = "First year without a return", y = "Percent of prior-year filers", fill = NULL) +
-  theme_minimal(base_size = 11) + theme(legend.position = "bottom")
+# The 2021 bar is lighter because it can still fall: three years without a
+# return have passed, but there is no later year in which to see a return.
+stopped_filing_colors <- c(
+  "Later years also checked" = urban_cyan,
+  "May fall as later returns arrive" = urban_light_cyan
+)
+
+stopped_filing_to_plot <- exits_three_year |>
+  dplyr::mutate(
+    bar_status = dplyr::if_else(status == "No return for three years or since",
+                                "Later years also checked", "May fall as later returns arrive"),
+    bar_label = paste0(format(exit_share_pct, nsmall = 1), "%")
+  )
+
+chart_c <- ggplot2::ggplot(stopped_filing_to_plot, ggplot2::aes(first_year_without_return, exit_share_pct)) +
+  ggplot2::geom_col(ggplot2::aes(fill = bar_status), width = 0.7) +
+  ggplot2::geom_text(ggplot2::aes(label = bar_label), vjust = -0.5, size = 4, family = urban_font_family) +
+  ggplot2::scale_x_continuous(breaks = 2016:2021) +
+  ggplot2::scale_y_continuous(limits = c(0, 6.5), breaks = seq(0, 6, by = 2), expand = c(0, 0),
+                              labels = function(share) paste0(share, "%")) +
+  ggplot2::scale_fill_manual(values = stopped_filing_colors) +
+  ggplot2::labs(
+    title = "Between 3 and 6 percent of Davidson filers stopped filing each year",
+    subtitle = "Share of 990 and 990-EZ filers with no return for three years and none since,\nby the first year without a return. Returns through tax year 2023.",
+    x = NULL, y = NULL, fill = NULL
+  ) +
+  urban_chart_theme()
 save_chart(chart_c, "chart_c_stopped_filing.png")
 
 # (2) Left the registry. For each year, every Davidson organization on the
@@ -402,6 +488,51 @@ chart_d <- ggplot(chart_d_data, aes(total_expenses, colour = population)) +
   theme_minimal(base_size = 11) + theme(legend.position = "bottom")
 save_chart(chart_d, "chart_d_expense_distribution.png")
 
+# Box plot of the same spending table (requester, 2026-11-23). It is drawn
+# from the percentile table, so it shows exactly the numbers in the profile:
+# the box runs from the 25th to the 75th percentile, the line inside is the
+# median, and the whiskers run from the 10th to the 90th percentile.
+box_plot_labels <- c(
+  "Excl. hospitals and universities" = "All charities, either form",
+  "Human services" = "Human services, either form",
+  "Full 990 only, excl. hospitals and universities" = "All charities, full 990 only",
+  "Full 990 only, human services" = "Human services, full 990 only"
+)
+
+box_plot_data <- percentiles |>
+  dplyr::filter(population %in% names(box_plot_labels)) |>
+  dplyr::mutate(
+    row_label = paste0(box_plot_labels[population], "\n(", trimws(format(filers, big.mark = ",")), " filers)"),
+    # Rows are drawn bottom to top, so the factor order is reversed.
+    row_label = factor(row_label, levels = rev(row_label)),
+    median_label = paste0("Median $", format(round(median / 1e3), big.mark = ","), ",000")
+  )
+
+chart_d3 <- ggplot2::ggplot(box_plot_data, ggplot2::aes(y = row_label)) +
+  ggplot2::geom_boxplot(
+    ggplot2::aes(xmin = p10, xlower = p25, xmiddle = median, xupper = p75, xmax = p90),
+    stat = "identity", width = 0.45, fill = urban_cyan, colour = "black"
+  ) +
+  ggplot2::geom_text(ggplot2::aes(x = median, label = median_label), vjust = -2.3, size = 4, family = urban_font_family) +
+  ggplot2::scale_x_log10(breaks = c(3e4, 1e5, 1e6, 1e7), limits = c(2.5e4, 1.6e7),
+                         labels = c("$30,000", "$100,000", "$1 million", "$10 million")) +
+  ggplot2::labs(
+    title = "Davidson County charities: total spending, tax year 2023",
+    subtitle = "Public charities excl. hospitals and universities",
+    x = "Total spending in 2023", y = NULL
+  ) +
+  urban_chart_theme() +
+  ggplot2::theme(
+    # The boxes run left to right, so the guide lines are vertical. The
+    # Urban style draws horizontal ones by default.
+    panel.grid.major.x = ggplot2::element_line(colour = urban_grid_gray),
+    panel.grid.major.y = ggplot2::element_blank(),
+    axis.line.x = ggplot2::element_blank(),
+    axis.ticks = ggplot2::element_blank(),
+    axis.title.x = ggplot2::element_text(colour = "black", size = 12)
+  )
+save_chart(chart_d3, "chart_d3_expense_boxplot.png", width = 8, height = 4.5)
+
 
 # --- E. Reported government grants (line 1e) share of revenue, 2020-2023 ---
 
@@ -439,14 +570,54 @@ cat("\n== E. Line 1e government grants as a share of total revenue, full-990 cha
 print(as.data.frame(grant_share_table))
 write.csv(grant_share_table, file.path(output_dir, "chart_e_govt_grant_share_2020_2023.csv"), row.names = FALSE)
 
-chart_e <- ggplot(grant_share_table, aes(tax_year, aggregate_1e_share_of_revenue, colour = group)) +
-  geom_line(linewidth = 0.9) + geom_point() +
-  facet_wrap(~ population) +
-  labs(title = "Reported government grants as a share of total revenue",
-       subtitle = "Public charities filing the full Form 990, excl. hospitals and universities.\nGrants only; contracts and reimbursements are reported elsewhere.",
-       x = "Tax year", y = "Percent of revenue", colour = NULL) +
-  theme_minimal(base_size = 11) + theme(legend.position = "bottom")
-save_chart(chart_e, "chart_e_govt_grant_share.png", width = 9)
+# Davidson is the lead color. The two comparison groups are gray and are
+# told apart by line type and by the name written at the end of each line.
+place_labels <- c(
+  "Davidson County" = "Davidson",
+  "Peer metros" = "Similar metros",
+  "Rest of US" = "Rest of the country"
+)
+place_colors <- c("Davidson" = urban_cyan, "Similar metros" = urban_black, "Rest of the country" = urban_dark_gray)
+place_line_types <- c("Davidson" = "solid", "Similar metros" = "solid", "Rest of the country" = "dashed")
+place_line_widths <- c("Davidson" = 1.6, "Similar metros" = 0.8, "Rest of the country" = 0.8)
+
+grant_share_to_plot <- grant_share_table |>
+  dplyr::mutate(
+    place = factor(place_labels[group], levels = names(place_colors)),
+    population = factor(population, levels = c("Human services", "All charities"),
+                        labels = c("Human services charities", "All charities"))
+  )
+
+# The name and the 2023 figure, written at the right end of each line.
+grant_share_end_labels <- grant_share_to_plot |>
+  dplyr::filter(tax_year == 2023) |>
+  dplyr::mutate(end_label = paste0(place, " ", format(aggregate_1e_share_of_revenue, nsmall = 1), "%"))
+
+chart_e <- ggplot2::ggplot(grant_share_to_plot,
+                           ggplot2::aes(tax_year, aggregate_1e_share_of_revenue, colour = place)) +
+  ggplot2::geom_line(ggplot2::aes(linetype = place, linewidth = place)) +
+  ggplot2::geom_point(size = 2) +
+  ggrepel::geom_text_repel(
+    data = grant_share_end_labels,
+    ggplot2::aes(label = end_label),
+    direction = "y", hjust = 0, nudge_x = 0.12, segment.colour = NA,
+    size = 4, family = urban_font_family, xlim = c(2023.1, NA)
+  ) +
+  ggplot2::facet_wrap(~ population) +
+  ggplot2::scale_colour_manual(values = place_colors) +
+  ggplot2::scale_linetype_manual(values = place_line_types) +
+  ggplot2::scale_linewidth_manual(values = place_line_widths) +
+  ggplot2::scale_x_continuous(breaks = 2020:2023, limits = c(2020, 2025.4)) +
+  ggplot2::scale_y_continuous(limits = c(0, 30), breaks = seq(0, 30, by = 10), expand = c(0, 0),
+                              labels = function(share) paste0(share, "%")) +
+  ggplot2::labs(
+    title = "Davidson human services charities get less of their revenue from\ngovernment grants than those elsewhere",
+    subtitle = "Government grants as a share of total revenue, charities filing the full Form 990",
+    x = NULL, y = NULL
+  ) +
+  urban_chart_theme() +
+  ggplot2::theme(legend.position = "none", panel.spacing.x = grid::unit(1.5, "lines"))
+save_chart(chart_e, "chart_e_govt_grant_share.png", width = 10, height = 5)
 
 
 # --- F. Filers, real spending, employees, 2019-2023, indexed ---------------
@@ -482,17 +653,208 @@ print(as.data.frame(workforce_sensitivity))
 write.csv(workforce_sensitivity, file.path(output_dir, "chart_f_balanced_sensitivity.csv"), row.names = FALSE)
 write.csv(workforce, file.path(output_dir, "chart_f_filers_spending_employees.csv"), row.names = FALSE)
 
-chart_f <- workforce |>
-  select(tax_year, Filers = filers_index, `Spending (2023 dollars)` = spending_2023_dollars_index,
-         `Reported employees` = employees_index) |>
-  tidyr::pivot_longer(-tax_year, names_to = "series", values_to = "index") |>
-  ggplot(aes(tax_year, index, colour = series)) +
-  geom_line(linewidth = 0.9) + geom_point() +
-  geom_hline(yintercept = 100, linetype = "dotted") +
-  labs(title = "Davidson County full-990 charities: filers, spending and employees",
-       subtitle = "Public charities excl. hospitals and universities; e-filed returns; 2019 = 100.\nEmployee counts on the 990 are self-reported.",
-       x = "Tax year", y = "Index (2019 = 100)", colour = NULL) +
-  theme_minimal(base_size = 11) + theme(legend.position = "bottom")
+# Three measures of the same organizations, each set to 100 in 2019. The
+# name and the change to 2023 are written at the right end of each line.
+measure_colors <- c("Organizations filing" = urban_dark_gray, "Spending" = urban_cyan, "Reported employees" = urban_black)
+
+workforce_to_plot <- workforce |>
+  dplyr::select(tax_year,
+                `Organizations filing` = filers_index,
+                Spending = spending_2023_dollars_index,
+                `Reported employees` = employees_index) |>
+  tidyr::pivot_longer(-tax_year, names_to = "measure", values_to = "index_value") |>
+  dplyr::mutate(measure = factor(measure, levels = names(measure_colors)))
+
+workforce_end_labels <- workforce_to_plot |>
+  dplyr::filter(tax_year == 2023) |>
+  dplyr::mutate(
+    change_pct = round(index_value - 100),
+    end_label = paste0(measure, " ", dplyr::if_else(change_pct > 0, "+", ""), change_pct, "%")
+  )
+
+chart_f <- ggplot2::ggplot(workforce_to_plot, ggplot2::aes(tax_year, index_value, colour = measure)) +
+  ggplot2::geom_hline(yintercept = 100, colour = urban_black, linewidth = 0.4) +
+  ggplot2::geom_line(linewidth = 1.2) +
+  ggplot2::geom_point(size = 2) +
+  ggplot2::geom_text(
+    data = workforce_end_labels,
+    ggplot2::aes(label = end_label),
+    hjust = 0, nudge_x = 0.1, size = 4, family = urban_font_family
+  ) +
+  ggplot2::scale_colour_manual(values = measure_colors) +
+  ggplot2::scale_x_continuous(breaks = 2019:2023, limits = c(2019, 2024.6)) +
+  ggplot2::scale_y_continuous(limits = c(80, 125), breaks = seq(80, 120, by = 10)) +
+  ggplot2::labs(
+    # The title leaves employees out on purpose. The fall shown here is for
+    # all filers and is mostly a change in which organizations filed; among
+    # the same organizations in both years, employees were flat.
+    title = "From 2019 to 2023, more Davidson charities filed and spending rose",
+    subtitle = "2019 = 100. All charities filing the full Form 990 in each year.\nSpending is adjusted for inflation.",
+    x = NULL, y = NULL
+  ) +
+  urban_chart_theme() +
+  ggplot2::theme(legend.position = "none")
 save_chart(chart_f, "chart_f_filers_spending_employees.png")
 
-cat("\ncharts written to output/: chart_b, chart_c, chart_d, chart_e, chart_f (PNG) with CSV tables\n")
+# --- G. Human services by type, and Davidson against similar metros --------
+
+# These tables back the comparisons added to the profile on 2026-12-02 at
+# the requester's ask. "Similar metros" are the 19 comparison metros (the
+# rows of universe_peers.parquet outside the Nashville metro), counted as
+# one pool of organizations, not as an average of 19 metro figures.
+
+# The eight types of human services charity, by the first letter of the
+# NTEE code.
+human_services_type_names <- c(
+  P = "General human services",
+  N = "Recreation and sports",
+  O = "Youth development",
+  L = "Housing and shelter",
+  I = "Crime and legal services",
+  K = "Food and nutrition",
+  J = "Employment",
+  M = "Public safety and disaster relief"
+)
+
+registry_similar_metros <- arrow::read_parquet(file.path(data_dir, "universe_peers.parquet")) |>
+  dplyr::filter(metro != "Nashville") |>
+  dplyr::mutate(
+    is_501c3 = as.integer(subsection_code) == 3L,
+    is_charity = is_501c3 & !(foundation_code %in% c("2", "3", "4")),
+    is_human_services = nteev2_subsector %in% "HMS",
+    ruling_year = as.integer(substr(as.character(ruling_date), 1, 4)),
+    on_registry_2026 = last_year_in_bmf >= 2026
+  )
+
+# One row per organization in either place, with its type letter.
+type_letters <- dplyr::bind_rows(
+  registry_tn |> dplyr::select(ein9, ntee_code_clean),
+  registry_similar_metros |> dplyr::select(ein9, ntee_code_clean)
+) |>
+  dplyr::distinct(ein9, .keep_all = TRUE) |>
+  dplyr::transmute(ein9, type_letter = substr(ntee_code_clean, 1, 1))
+
+#' Count human services charities in the 2026 BMF by type
+#'
+#' @param registry A registry table with `ein9`, `is_charity`,
+#'   `is_human_services` and `on_registry_2026`.
+#' @param place_name Text label for the place, used in the column names.
+#' @return A tibble with one row per type letter: the count and the percent
+#'   of all human services charities in that place.
+#' @details Hospitals and universities are not human services, so no
+#'   separate exclusion is needed.
+count_human_services_types <- function(registry, place_name) {
+  type_counts <- registry |>
+    dplyr::filter(is_charity, is_human_services, on_registry_2026) |>
+    dplyr::inner_join(type_letters, by = "ein9") |>
+    dplyr::count(type_letter, name = "organizations") |>
+    dplyr::mutate(share_pct = round(100 * organizations / sum(organizations), 1)) |>
+    dplyr::rename_with(~ paste(place_name, .x, sep = "_"), c(organizations, share_pct))
+
+  return(type_counts)
+}
+
+# G1. Registered human services charities by type, with 2023 filers and
+# spending for Davidson (full 990 and 990-EZ together, as in section D).
+davidson_type_spending <- expenses_2023 |>
+  dplyr::filter(is_human_services) |>
+  dplyr::inner_join(type_letters, by = "ein9") |>
+  dplyr::group_by(type_letter) |>
+  dplyr::summarise(
+    davidson_filers_2023 = dplyr::n(),
+    davidson_full_990_filers = sum(source_form == "990"),
+    davidson_median_spending = stats::median(total_expenses),
+    davidson_total_spending = sum(total_expenses),
+    .groups = "drop"
+  )
+
+human_services_types <- count_human_services_types(davidson_registry, "davidson") |>
+  dplyr::full_join(count_human_services_types(registry_similar_metros, "similar_metros"), by = "type_letter") |>
+  dplyr::full_join(davidson_type_spending, by = "type_letter") |>
+  dplyr::mutate(type = human_services_type_names[type_letter]) |>
+  dplyr::arrange(dplyr::desc(davidson_organizations)) |>
+  dplyr::select(type, type_letter, dplyr::everything())
+
+cat("\n== G1. Human services charities in the 2026 BMF by type; Davidson filers and spending, tax year 2023 (full 990 and 990-EZ) ==\n")
+print(as.data.frame(human_services_types))
+write.csv(human_services_types, file.path(output_dir, "chart_g1_human_services_types.csv"), row.names = FALSE)
+
+# G2. Recognitions in 2025 against the average year from 2014 to 2021.
+# Like section B, this counts every exempt organization still in the 2026
+# BMF, not only public charities.
+#' Compare 2025 recognitions with the 2014 to 2021 yearly average
+#'
+#' @param registry A registry table with `ruling_year` and
+#'   `on_registry_2026`.
+#' @param place_name Text label for the place.
+#' @return A one-row tibble: the yearly average for 2014 to 2021, the 2025
+#'   count, and the 2025 count divided by that average.
+compare_recent_recognitions <- function(registry, place_name) {
+  recognitions <- registry |>
+    dplyr::filter(on_registry_2026) |>
+    dplyr::summarise(
+      place = place_name,
+      average_per_year_2014_2021 = sum(ruling_year %in% 2014:2021) / 8,
+      recognized_2025 = sum(ruling_year == 2025L, na.rm = TRUE)
+    ) |>
+    dplyr::mutate(ratio_2025_to_average = round(recognized_2025 / average_per_year_2014_2021, 2))
+
+  return(recognitions)
+}
+
+recognition_comparison <- dplyr::bind_rows(
+  compare_recent_recognitions(davidson_registry, "Davidson"),
+  compare_recent_recognitions(registry_similar_metros, "Similar metros")
+)
+
+cat("\n== G2. Recognitions in 2025 against the 2014 to 2021 yearly average, all exempt organizations in the 2026 BMF ==\n")
+print(as.data.frame(recognition_comparison))
+write.csv(recognition_comparison, file.path(output_dir, "chart_g2_recognition_comparison.csv"), row.names = FALSE)
+
+# G3. Median spending by place, tax year 2023. Full Form 990 filers only,
+# because the comparison panel holds e-filed full 990s. "Rest of the
+# country" leaves out the Nashville metro, the similar metros and the rest
+# of Tennessee.
+panel_2023_by_place <- panel_charities |>
+  dplyr::filter(tax_year == 2023L) |>
+  dplyr::mutate(place = dplyr::case_when(
+    grp == "Nashville" & geo_county_fips == davidson_fips ~ "Davidson",
+    grp == "Peer metros" ~ "Similar metros",
+    grp == "Rest of US" ~ "Rest of the country",
+    TRUE ~ NA_character_
+  )) |>
+  dplyr::filter(!is.na(place)) |>
+  dplyr::left_join(government_grants |> dplyr::filter(tax_year == 2023L) |> dplyr::select(ein9, govt_grants), by = "ein9") |>
+  dplyr::left_join(type_letters, by = "ein9")
+
+median_spending_by_place <- dplyr::bind_rows(
+  panel_2023_by_place |> dplyr::mutate(population = "All charities"),
+  panel_2023_by_place |> dplyr::filter(focus == "HMS") |> dplyr::mutate(population = "Human services")
+) |>
+  dplyr::filter(!is.na(exp_total), exp_total > 0) |>
+  dplyr::group_by(population, place) |>
+  dplyr::summarise(filers = dplyr::n(), median_spending = stats::median(exp_total), .groups = "drop")
+
+cat("\n== G3. Median spending by place, tax year 2023, full-990 charities excl. hospitals and universities ==\n")
+print(as.data.frame(median_spending_by_place))
+write.csv(median_spending_by_place, file.path(output_dir, "chart_g3_median_spending_by_place.csv"), row.names = FALSE)
+
+# G4. Housing and shelter charities, Davidson against similar metros, tax
+# year 2023, full Form 990 filers. Government grants are line 1e, as in
+# section E; a return with no grants entry counts as zero.
+housing_by_place <- panel_2023_by_place |>
+  dplyr::filter(focus == "HMS", type_letter == "L", place != "Rest of the country") |>
+  dplyr::group_by(place) |>
+  dplyr::summarise(
+    filers = dplyr::n(),
+    median_spending = stats::median(exp_total[exp_total > 0], na.rm = TRUE),
+    share_reporting_govt_grants_pct = round(100 * mean(govt_grants > 0, na.rm = TRUE)),
+    govt_grants_share_of_revenue_pct = round(100 * sum(govt_grants, na.rm = TRUE) / sum(rev_total[!is.na(govt_grants)], na.rm = TRUE), 1),
+    .groups = "drop"
+  )
+
+cat("\n== G4. Housing and shelter charities, tax year 2023, full-990 filers ==\n")
+print(as.data.frame(housing_by_place))
+write.csv(housing_by_place, file.path(output_dir, "chart_g4_housing_by_place.csv"), row.names = FALSE)
+
+cat("\ncharts written to output/: chart_b, chart_c, chart_d, chart_d3, chart_e, chart_f (PNG) with CSV tables; section G tables as CSV\n")
