@@ -145,6 +145,17 @@ There were 14 warnings (use warnings() to see them)
 20                    192                  21
 21                    214                  18
 22                     87                   8
+Warning messages:
+1: The `size` argument of `element_line()` is deprecated as of ggplot2 3.4.0.
+ℹ Please use the `linewidth` argument instead.
+ℹ The deprecated feature was likely used in the urbnthemes package.
+  Please report the issue at
+  <https://github.com/UrbanInstitute/urbnthemes/issues>. 
+2: The `size` argument of `element_rect()` is deprecated as of ggplot2 3.4.0.
+ℹ Please use the `linewidth` argument instead.
+ℹ The deprecated feature was likely used in the urbnthemes package.
+  Please report the issue at
+  <https://github.com/UrbanInstitute/urbnthemes/issues>. 
 
 == C1. Stopped filing: Davidson 990/990-EZ filers (not private foundations) with no return in the next two form years ==
   last_form_year filers stopped_after exit_year share_pct
@@ -385,4 +396,67 @@ There were 14 warnings (use warnings() to see them)
 1     2022           691                 -2.8                 4.5
 2     2023           625                 -0.6                 8.6
 
-charts written to output/: chart_b, chart_c, chart_d, chart_e, chart_f (PNG) with CSV tables
+== G1. Human services charities in the 2026 BMF by type; Davidson filers and spending, tax year 2023 (full 990 and 990-EZ) ==
+                               type type_letter davidson_organizations
+1            General human services           P                    467
+2             Recreation and sports           N                    159
+3                 Youth development           O                    145
+4               Housing and shelter           L                    100
+5          Crime and legal services           I                     60
+6                Food and nutrition           K                     47
+7                        Employment           J                     34
+8 Public safety and disaster relief           M                     29
+  davidson_share_pct similar_metros_organizations similar_metros_share_pct
+1               44.9                        23963                     43.0
+2               15.3                        11570                     20.8
+3               13.9                         8562                     15.4
+4                9.6                         4092                      7.3
+5                5.8                         2153                      3.9
+6                4.5                         2332                      4.2
+7                3.3                         1237                      2.2
+8                2.8                         1838                      3.3
+  davidson_filers_2023 davidson_full_990_filers davidson_median_spending
+1                  152                      121                 421399.5
+2                   35                       23                 198496.0
+3                   35                       25                 251006.0
+4                   37                       33                 321177.0
+5                   27                       24                 485265.0
+6                   10                        6                 256738.5
+7                   10                        9                1355873.0
+8                   13                        7                 125337.0
+  davidson_total_spending
+1               555011711
+2                36723159
+3                39789690
+4                78364933
+5                34581666
+6               153554316
+7               216832593
+8                 3703752
+
+== G2. Recognitions in 2025 against the 2014 to 2021 yearly average, all exempt organizations in the 2026 BMF ==
+           place average_per_year_2014_2021 recognized_2025
+1       Davidson                    155.875             347
+2 Similar metros                   7668.625           17768
+  ratio_2025_to_average
+1                  2.23
+2                  2.32
+
+== G3. Median spending by place, tax year 2023, full-990 charities excl. hospitals and universities ==
+      population               place filers median_spending
+1  All charities            Davidson    877        632254.0
+2  All charities Rest of the country 207927        452600.0
+3  All charities      Similar metros  29271        484696.0
+4 Human services            Davidson    248        509094.0
+5 Human services Rest of the country  64147        466181.0
+6 Human services      Similar metros   9102        513789.5
+
+== G4. Housing and shelter charities, tax year 2023, full-990 filers ==
+           place filers median_spending share_reporting_govt_grants_pct
+1       Davidson     34          348816                              24
+2 Similar metros   1464          524075                              45
+  govt_grants_share_of_revenue_pct
+1                              6.6
+2                             27.8
+
+charts written to output/: chart_b, chart_c, chart_d, chart_d3, chart_e, chart_f (PNG) with CSV tables; section G tables as CSV
