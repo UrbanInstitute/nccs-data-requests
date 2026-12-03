@@ -1,12 +1,12 @@
 ---
 title: >-
   Two related private foundations' grant portfolios from their 990-PFs: where
-  the money goes, and how a large gift was traced
+  the money goes, and a candidate match for a large gift
 date: 2026-10-23T00:00:00.000Z
 description: >-
   Grants paid by The Tepper Foundation (2011 to 2023) and the David and Nicole
   Tepper Charitable Foundation (2020 to 2025), read from the IRS 990-PF e-file,
-  with a note on tracing a large gift to a Form 990 filer.
+  with a note on a candidate match for a large gift to a Form 990 filer.
 draft: true
 format: gfm
 knitr:
@@ -34,19 +34,17 @@ citation:
 > and how New Jersey fits in each overall portfolio. Also: explain a
 > \$28 million “anonymous” donation to Blue Meridian Partners seen on a
 > 2024 Form 990.
->
-> The first round covered only the Short Hills foundation; the requester
-> then clarified that the funder of interest is The Tepper Foundation.
 
 ## Data
 
 Both foundations file Form 990-PF. Grants paid are itemized in Part XV
 (Part XIV on the 2023 form; the e-file table keeps the `PF-P15` name).
 `build-grants.R` takes an EIN and a year range, pulls that schedule and
-Part I from the public `efilepf_v3_1` parquet tables with DuckDB,
-reconciles the schedule total to Part I line 25 for every e-filed tax
-year (every year matches to the dollar for both foundations), and writes
-one deliverable CSV per foundation. Reads are pinned in `_pins.csv`.
+Part I from the public `efilepf_v3_1` parquet tables with DuckDB, and
+checks that the schedule total equals Part I line 25 for every e-filed
+tax year. It stops with an error if any year differs (every year matches
+to the dollar for both foundations). It then writes one deliverable CSV
+per foundation. Reads are pinned in `_pins.csv`.
 
 Coverage: the Short Hills foundation has e-filed 2020 to 2025. The
 Tepper Foundation’s year ends November 30, and the tables label a return
@@ -55,12 +53,14 @@ December 2023 to November 2024. Its return for December 2024 to November
 2025 was published by the IRS in batch 2026_TEOS_XML_09A on 2026-10-21,
 twelve days after the `efilepf_v3_1` build, so it is absent from the
 tables. It was pulled as a single XML from the IRS zip
-(`fetch-irs-xml-from-zip.py`), parsed with `parse-fy2025-xml.R`,
-reconciled to its Part I line 25, and written to its own CSV; it is not
-merged into the 2011 to 2023 file. Tax year 2025 is only in
-`efilepf_v3_1`; `efilepf_v2_3` stops at 2024 and returns identical rows
-for 2020 to 2024. The Tepper Foundation’s 2019 to 2021 returns list
-recipients in title case, so recipient roll-ups fold case.
+(`fetch-irs-xml-from-zip.py`), parsed with `parse-fy2025-xml.R`, which
+stops with an error unless the schedule total equals Part I line 25 (the
+two are equal), and written to its own CSV; it is not merged into the
+2011 to 2023 file. The fetch command is at the top of
+`parse-fy2025-xml.R`. Tax year 2025 is only in `efilepf_v3_1`;
+`efilepf_v2_3` stops at 2024 and returns identical rows for 2020 to
+2024. The Tepper Foundation’s 2019 to 2021 returns list recipients in
+title case, so recipient roll-ups fold case.
 
 ## Findings: The Tepper Foundation (2011 to 2023)
 
@@ -331,12 +331,17 @@ grants |>
   million across 784 grants in 13 years, rising to \$87.0 million
   in 2023. A third of all dollars went to Blue Meridian Partners and a
   sixth to Carnegie Mellon University. New Jersey received \$49.6
-  million (12 percent), spread over 136 distinct recipients, and NJ
+  million (12 percent), spread over 136 distinct recipient names, and NJ
   giving has grown to about \$10 million a year in 2022 and 2023.
 - Within New Jersey, charitable food organizations are a steady core: 22
-  distinct organizations and \$10.3 million over the period, about a
-  fifth to a third of NJ dollars in most years. Community Food Bank of
-  New Jersey is funded every year since 2017 (\$3.4 million since then,
+  distinct recipient names and \$10.3 million over the period, about a
+  fifth to a third of NJ dollars in most years. Some organizations
+  appear under more than one name: Fulfill is the renamed Food Bank of
+  Monmouth and Ocean Counties, and Community Food Bank of New Jersey,
+  Cathedral Kitchen and Community Soup Kitchen each appear under two
+  spellings. Combining those four leaves at most 18 organizations. The
+  dollar total does not depend on this. Community Food Bank of New
+  Jersey is funded every year since 2017 (\$3.4 million since then,
   \$4.4 million including 2011 and 2012), and the 2022 and 2023 lists
   reach a dozen regional food banks, pantries, and soup kitchens.
 - The year ending November 2025 (from the IRS zip, not the tables): 172
@@ -344,13 +349,18 @@ grants |>
   Partners, \$14.5 million (13 percent) to New Jersey, and \$2.1 million
   to 15 New Jersey food organizations led by Community Food Bank of New
   Jersey (\$525,000).
-- **The \$28 million to Blue Meridian is resolved.** The Tepper
-  Foundation reported a \$28,287,513 grant to Blue Meridian in tax year
-  2023, after \$33.6 million in 2022 and \$35.2 million in 2021. Blue
-  Meridian’s fiscal 2024 runs October 2024 to September 2025 and its
-  Schedule B is restricted in the public e-file, so the match is by
-  amount and recipient on the donor’s own return, not by Blue Meridian’s
-  contributor schedule.
+- **The \$28 million to Blue Meridian has a candidate match, not a
+  confirmed one.** The Tepper Foundation reported a \$28,287,513 grant
+  to Blue Meridian on its return for December 2023 to November 2024 (tax
+  year 2023), after \$33.6 million in 2022 and \$35.2 million in 2021.
+  The Form 990 that shows the anonymous donation covers Blue Meridian’s
+  year from October 2024 to September 2025. The two periods share only
+  October and November 2024, and The Tepper Foundation’s next return
+  (December 2024 to November 2025) reports a further \$41.9 million to
+  Blue Meridian. Blue Meridian’s list of contributors (Schedule B) is
+  restricted in the public e-file. The match therefore rests on a
+  similar amount and the same recipient on the donor’s own return. No
+  public record links this grant to the anonymous donation.
 - **The Short Hills foundation**: giving is Carolinas-centred: North
   Carolina takes the largest share of all dollars across 2020 to 2025
   (see the state table), Florida second, New Jersey about 1 percent.

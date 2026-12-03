@@ -15,7 +15,7 @@
 
 - [ ] **Generalizable**: not as written; one foundation's grant list. The
       reusable part is the method: a one-EIN pull from the 990-PF grants-paid
-      schedule reconciled to Part I, and the point that Schedule B donors
+      schedule checked against the Part I total, and the point that Schedule B donors
       cannot be identified from public e-file.
 - [x] **Public-safe**: confirmed `yes` above.
 - [ ] **Worth reading**: not yet; stays a private deliverable.
